@@ -1,19 +1,52 @@
-Build a Spring Boot library management system with a FIFO waitlist, dynamic daily fines, and borrower limits. The system must handle reservations, notify users when a book becomes available, and lock the book for the notified user.
+# Library Loan API
 
-Task Introduction
-Small libraries struggle with fair book distribution when popular titles are always checked out. Borrowers have no way to reserve books, and overdue fines are fixed regardless of the book's value. Your task is to build a backend that automates reservations, maintains a first-in-first-out waitlist, and supports per-book fine rates.
+A Spring Boot REST API for managing library books, loans, and reservations, featuring dynamic fines and a waitlist queue.
 
-You will implement a Spring Boot REST API with entities for books, loans, and reservations. The system must enforce: maximum 3 active loans per borrower, maximum 3 active reservations, FIFO waitlist order, and automatic notification (logging) when a reserved book becomes available. The book must remain locked for the notified borrower until they borrow it. Dynamic fines (per-book daily rate) are calculated on return.
+## Features
+- Manage books (add, list, update fine rates)
+- Borrow and return books with automated fine calculations based on the book's specific daily rate
+- Waitlist system: Automatically convert reservations to active loans or add to a FIFO queue
+- Borrower limits (max 3 loans, max 3 reservations)
+- In-memory H2 Database for easy setup and testing
 
-All detailed requirements, constraints, and technical specifications are described in the attached task document:
+## Setup & Run
 
-Task Document - Library Loan API
+1. Clone the repository.
+2. Ensure you have Java 17 and Maven installed.
+3. Run the application:
+   ```bash
+   mvn spring-boot:run
+   ```
+4. Access the API at `http://localhost:8080/api/`
+5. Access the H2 console at `http://localhost:8080/h2-console`
+   - JDBC URL: `jdbc:h2:mem:librarydb`
+   - Username: `sa`
+   - Password: `password`
 
-PR Requirements
-Your repository must be public on GitHub before submission
-Open a Pull Request from a feature branch (e.g. feat/library-enhanced) into main
-The PR description must include: what you built, which endpoints are working, and any known limitations
-All files must be present: Book.java, Loan.java, Reservation.java, repositories, services, controllers, application.properties, README.md, Postman collection
-Unit tests must be included (80% or higher coverage on service layer)
-README.md must include setup steps (using Maven or IntelliJ), API documentation, and example curl commands
-Do not commit any IDE-specific files – ensure .gitignore excludes *.iml, .idea/, target/, etc.
+## API Endpoints
+
+### Books
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/books` | Add a new book. Request body: `{ "title": "...", "author": "...", "isbn": "...", "dailyFineRate": 10 }` |
+| GET | `/api/books` | List all books. Use `?available=true` to filter. |
+| PUT | `/api/books/{id}/fine` | Update daily fine rate. Request body: `{ "dailyFineRate": 15 }` |
+
+### Loans
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/loans` | Borrow a book. Request body: `{ "bookId": 1, "borrowerName": "John" }` |
+| PUT | `/api/loans/{id}/return` | Return a book and calculate the fine. |
+| GET | `/api/loans?borrower={name}` | List all loans for a borrower. |
+| GET | `/api/loans/overdue` | List all overdue loans. |
+
+### Reservations
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/reservations` | Reserve a book. Request body: `{ "bookId": 1, "borrowerName": "Jane" }` |
+| GET | `/api/books/{id}/reservations` | List reservations for a book. |
+| DELETE | `/api/reservations/{id}` | Cancel a reservation. |
+| POST | `/api/reservations/{id}/borrow` | Convert a NOTIFIED reservation into a loan. |
+
+## Postman Collection
+A Postman collection is included in the repository: `Library-Loan-API.postman_collection.json`. Import it into Postman to test all endpoints.
